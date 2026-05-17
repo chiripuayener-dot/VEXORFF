@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VEXORFF GLOBAL - Database Total 2026</title>
+    <style>
+        :root { --red: #ff0000; --dark: #050505; --card: #121212; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--dark); color: white; margin: 0; padding: 0; overflow-x: hidden; }
+        
+        .screen { display: none; min-height: 100vh; flex-direction: column; padding: 20px; animation: fadeIn 0.3s ease; }
+        .active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Header PRO */
+        .nav-header { position: sticky; top: 0; z-index: 100; width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--dark); padding: 10px 0; border-bottom: 1px solid #222; }
+        .icon-btn { font-size: 26px; color: var(--red); cursor: pointer; border: none; background: none; padding: 10px; font-weight: bold; }
+        .search-container { flex-grow: 1; margin: 0 10px; position: relative; }
+        .search-input { width: 100%; padding: 10px 35px 10px 15px; border-radius: 25px; border: 1px solid #444; background: #222; color: white; outline: none; }
+        .search-icon-inside { position: absolute; right: 12px; top: 10px; color: var(--red); }
+
+        /* Home */
+        #screen-home { justify-content: center; align-items: center; text-align: center; background: radial-gradient(circle, #200000 0%, #050505 100%); }
+        .logo-box h1 { font-size: 55px; color: var(--red); text-shadow: 0 0 25px var(--red); margin: 0; letter-spacing: 5px; font-weight: 900; }
+        .btn-start { background: var(--red); color: white; padding: 18px 60px; border: none; border-radius: 50px; font-size: 20px; font-weight: 900; cursor: pointer; margin-top: 40px; box-shadow: 0 0 20px rgba(255, 0, 0, 0.4); text-transform: uppercase; }
+
+        /* Grid Marcas */
+        .grid-brands { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; width: 100%; margin-top: 10px; }
+        .brand-card { background: var(--card); border: 1px solid #222; border-radius: 15px; padding: 30px 10px; text-align: center; cursor: pointer; border-bottom: 2px solid #222; }
+        .brand-card:active { border-color: var(--red); background: #1a1a1a; }
+
+        /* Lista de Modelos */
+        .list-container { width: 100%; flex-grow: 1; overflow-y: auto; background: #0c0c0c; border-radius: 15px; }
+        .list-item { padding: 18px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+        .list-item:active { background: #222; color: var(--red); }
+
+        /* Resultados */
+        .res-box { background: #000; border: 2px solid var(--red); border-radius: 20px; padding: 25px; width: 100%; }
+        .res-row { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #222; }
+        .res-val { color: #00ff00; font-weight: bold; font-size: 24px; font-family: monospace; }
+        
+        #loader { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center; flex-direction: column; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #222; border-top: 5px solid var(--red); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="loader"><div class="spinner"></div><p style="margin-top:20px; color:var(--red); font-weight:bold;">VEXORFF: CARGANDO MILES DE MODELOS...</p></div>
+
+    <div id="screen-home" class="screen active">
+        <div style="font-size: 60px; color: var(--red); text-shadow: 0 0 30px var(--red); margin-bottom: 10px;">● &nbsp; ●</div>
+        <h1>VEXORFF</h1>
+        <p style="color:#888; font-weight:bold; letter-spacing:3px;">EL RECLUTA - MUNDIAL 2026</p>
+        <button class="btn-start" onclick="goTo('screen-brands')">EMPEZAR</button>
+    </div>
+
+    <div id="screen-brands" class="screen">
+        <div class="nav-header">
+            <button class="icon-btn" onclick="goTo('screen-home')">←</button>
+            <h2 style="font-size: 14px; letter-spacing: 2px;">MARCAS</h2>
+            <div style="width: 46px;"></div>
+        </div>
+        <div class="grid-brands" id="brands-grid"></div>
+    </div>
+
+    <div id="screen-subcat" class="screen">
+        <div class="nav-header">
+            <button class="icon-btn" onclick="goTo('screen-brands')">←</button>
+            <h2 id="subcat-title" style="font-size: 14px; letter-spacing: 2px;"></h2>
+            <div style="width: 46px;"></div>
+        </div>
+        <div class="grid-brands">
+            <div class="brand-card" onclick="selectCategory('Celular')"><h3>CELULAR</h3></div>
+            <div class="brand-card" onclick="selectCategory('PC')"><h3>PC</h3></div>
+            <div class="brand-card" onclick="selectCategory('Tablet')"><h3>TABLET</h3></div>
+        </div>
+    </div>
+
+    <div id="screen-models" class="screen">
+        <div class="nav-header">
+            <button id="back-from-models" class="icon-btn">←</button>
+            <div class="search-container">
+                <input type="text" id="modelSearch" class="search-input" placeholder="Buscar modelo..." onkeyup="filterModels()">
+                <span class="search-icon-inside">🔍</span>
+            </div>
+        </div>
+        <h2 id="brand-name-display" style="color: var(--red); margin: 10px 0; font-size: 18px; text-transform: uppercase;"></h2>
+        <div class="list-container" id="models-list"></div>
+    </div>
+
+    <div id="screen-config" class="screen">
+        <div class="nav-header"><button class="icon-btn" onclick="goTo('screen-models')">←</button></div>
+        <h2 id="final-model-name" style="color: var(--red); text-align: center; margin-top:0;"></h2>
+        <div style="text-align: left; margin-top: 20px;">
+            <label style="color:var(--red); font-weight:bold; font-size:11px;">ARMA:</label>
+            <select id="weapon" style="width:100%; background:#1a1a1a; color:white; padding:16px; border-radius:12px; border:1px solid #333; margin:10px 0 25px 0;">
+                <optgroup label="UN TIRO">
+                    <option value="Desert Eagle">Desert Eagle</option>
+                    <option value="M1887">M1887 (Dos Tiros)</option>
+                    <option value="Woodpecker">Woodpecker</option>
+                    <option value="SVD">SVD / Dragonov</option>
+                    <option value="AC80">AC80</option>
+                    <option value="AWM">AWM</option>
+                </optgroup>
+                <optgroup label="FUSILES / SMG">
+                    <option value="AK47">AK47</option>
+                    <option value="Scar">Scar</option>
+                    <option value="M4A1">M4A1</option>
+                    <option value="MP40">MP40</option>
+                    <option value="UMP">UMP</option>
+                    <option value="MP5">MP5</option>
+                    <option value="M1014">M1014</option>
+                </optgroup>
+            </select>
+            <label style="color:var(--red); font-weight:bold; font-size:11px;">DPI ACTUAL:</label>
+            <input type="number" id="userDpi" placeholder="Ej: 411" style="width:100%; background:#1a1a1a; color:white; padding:16px; border-radius:12px; border:1px solid #333; margin-top:10px;">
+        </div>
+        <button class="btn-start" style="width:100%; margin-top:30px;" onclick="generateResult()">GENERAR SENCI</button>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h1 style="color:var(--red); font-size:26px; margin-bottom:20px;">VEXORFF RESULT</h1>
+        <div class="res-box">
+            <div class="res-row"><span>GENERAL:</span> <span class="res-val" id="r-gen"></span></div>
+            <div class="res-row"><span>ROJA:</span> <span class="res-val" id="r-red"></span></div>
+            <div class="res-row"><span>MIRA X4:</span> <span class="res-val" id="r-x4"></span></div>
+            <div class="res-row"><span>BOTÓN:</span> <span class="res-val" id="r-btn"></span></div>
+            <div class="res-row"><span>NUEVO DPI:</span> <span class="res-val" id="r-dpi"></span></div>
+        </div>
+        <button class="btn-start" style="width:100%; margin-top:30px;" onclick="location.reload()">REINICIAR</button>
+    </div>
+
+    <script>
+        const fullDB = {
+            "Apple": {
+                "Celular": ["iPhone (Original)", "iPhone 3G", "iPhone 3GS", "iPhone 4", "iPhone 4s", "iPhone 5", "iPhone 5c", "iPhone 5s", "iPhone 6", "iPhone 6 Plus", "iPhone 6s", "iPhone 6s Plus", "iPhone SE (1.ª gen)", "iPhone 7", "iPhone 7 Plus", "iPhone 8", "iPhone 8 Plus", "iPhone X", "iPhone XR", "iPhone XS", "iPhone XS Max", "iPhone 11", "iPhone 11 Pro", "iPhone 11 Pro Max", "iPhone SE (2.ª gen)", "iPhone 12", "iPhone 12 mini", "iPhone 12 Pro", "iPhone 12 Pro Max", "iPhone 13", "iPhone 13 mini", "iPhone 13 Pro", "iPhone 13 Pro Max", "iPhone SE (3.ª gen)", "iPhone 14", "iPhone 14 Plus", "iPhone 14 Pro", "iPhone 14 Pro Max", "iPhone 15", "iPhone 15 Plus", "iPhone 15 Pro", "iPhone 15 Pro Max", "iPhone 16", "iPhone 16 Plus", "iPhone 16 Pro", "iPhone 16 Pro Max", "iPhone 16e", "iPhone 17", "iPhone Air", "iPhone 17 Pro", "iPhone 17 Pro Max", "iPhone 17e"],
+                "PC": ["Macintosh 128K", "Macintosh 512K", "Macintosh Plus", "Macintosh SE", "Macintosh II", "Macintosh Portable", "Macintosh LC", "Macintosh Quadra", "Macintosh Centris", "Macintosh Performa", "Power Macintosh G3", "Power Macintosh G4", "Power Macintosh G5", "PowerBook 100", "PowerBook G3", "PowerBook G4", "iBook", "eMac", "iMac G3", "iMac G4", "iMac G5", "iMac (Intel)", "iMac (M1)", "iMac (M3)", "iMac (M4)", "iMac Pro", "Mac mini (Intel)", "Mac mini (M1)", "Mac mini (M2)", "Mac mini (M4)", "MacBook (Original)", "MacBook (Retina 12\")", "MacBook Neo", "MacBook Air (Intel)", "MacBook Air (M1)", "MacBook Air (M2)", "MacBook Air (M3)", "MacBook Air (M4)", "MacBook Pro (Intel)", "MacBook Pro (M1)", "MacBook Pro (M2)", "MacBook Pro (M3)", "MacBook Pro (M4)", "Mac Pro (Intel)", "Mac Pro (Cilíndrico)", "Mac Pro (M2 Ultra)", "Mac Studio (M1)", "Mac Studio (M2)", "Mac Studio (M4)"],
+                "Tablet": ["iPad (1.ª gen)", "iPad 2", "iPad (3.ª gen)", "iPad (4.ª gen)", "iPad (5.ª gen)", "iPad (6.ª gen)", "iPad (7.ª gen)", "iPad (8.ª gen)", "iPad (9.ª gen)", "iPad (10.ª gen)", "iPad (11.ª gen)", "iPad mini (1.ª gen)", "iPad mini 2", "iPad mini 3", "iPad mini 4", "iPad mini (5.ª gen)", "iPad mini (6.ª gen)", "iPad mini (7.ª gen)", "iPad Air (1.ª gen)", "iPad Air 2", "iPad Air (3.ª gen)", "iPad Air (4.ª gen)", "iPad Air (5.ª gen)", "iPad Air (M2)", "iPad Pro (9.7\")", "iPad Pro (10.5\")", "iPad Pro (12.9\" 1.ª)", "iPad Pro (12.9\" 2.ª)", "iPad Pro (12.9\" 3.ª)", "iPad Pro (12.9\" 4.ª)", "iPad Pro (12.9\" 5.ª)", "iPad Pro (12.9\" 6.ª)", "iPad Pro (11\" 1.ª)", "iPad Pro (11\" 2.ª)", "iPad Pro (11\" 3.ª)", "iPad Pro (11\" 4.ª)", "iPad Pro (M4 11\")", "iPad Pro (M4 13\")", "iPad Pro (M5)"]
+            },
+            "Samsung": {
+                "Celular": ["Galaxy Original", "Galaxy S", "Galaxy S II", "Galaxy S III", "Galaxy S4", "Galaxy S5", "Galaxy S6", "Galaxy S6 Edge", "Galaxy S6 Edge+", "Galaxy S7", "Galaxy S7 Edge", "Galaxy S8", "Galaxy S8+", "Galaxy S9", "Galaxy S9+", "Galaxy S10e", "Galaxy S10", "Galaxy S10+", "Galaxy S10 5G", "Galaxy S10 Lite", "Galaxy S20", "Galaxy S20+", "Galaxy S20 Ultra", "Galaxy S20 FE", "Galaxy S21", "Galaxy S21+", "Galaxy S21 Ultra", "Galaxy S21 FE", "Galaxy S22", "Galaxy S22+", "Galaxy S22 Ultra", "Galaxy S23", "Galaxy S23+", "Galaxy S23 Ultra", "Galaxy S23 FE", "Galaxy S24", "Galaxy S24+", "Galaxy S24 Ultra", "Galaxy S24 FE", "Galaxy S25", "Galaxy S25+", "Galaxy S25 Ultra", "Galaxy S25 Slim", "Galaxy S26", "Galaxy S26+", "Galaxy S26 Ultra", "Galaxy Note", "Galaxy Note II", "Galaxy Note 3", "Galaxy Note 4", "Galaxy Note Edge", "Galaxy Note 5", "Galaxy Note 7", "Galaxy Note FE", "Galaxy Note 8", "Galaxy Note 9", "Galaxy Note 10", "Galaxy Note 10+", "Galaxy Note 10 Lite", "Galaxy Note 20", "Galaxy Note 20 Ultra", "Galaxy Fold", "Galaxy Z Fold2", "Galaxy Z Fold3", "Galaxy Z Fold4", "Galaxy Z Fold5", "Galaxy Z Fold6", "Galaxy Z Fold7", "Galaxy Z Fold8", "Galaxy Z Flip", "Galaxy Z Flip 5G", "Galaxy Z Flip3", "Galaxy Z Flip4", "Galaxy Z Flip5", "Galaxy Z Flip6", "Galaxy Z Flip7", "Galaxy Z Flip8", "Galaxy A01", "Galaxy A02", "Galaxy A03", "Galaxy A04", "Galaxy A05", "Galaxy A10", "Galaxy A11", "Galaxy A12", "Galaxy A13", "Galaxy A14", "Galaxy A15", "Galaxy A20", "Galaxy A21", "Galaxy A22", "Galaxy A23", "Galaxy A24", "Galaxy A25", "Galaxy A30", "Galaxy A31", "Galaxy A32", "Galaxy A33", "Galaxy A34", "Galaxy A35", "Galaxy A50", "Galaxy A51", "Galaxy A52", "Galaxy A53", "Galaxy A54", "Galaxy A55", "Galaxy A70", "Galaxy A71", "Galaxy A72", "Galaxy A73"],
+                "PC": ["Samsung Sens", "Ativ Book 2", "Ativ Book 4", "Ativ Book 9", "Galaxy Book (Original)", "Galaxy Book 2", "Galaxy Book3", "Galaxy Book3 360", "Galaxy Book3 Pro", "Galaxy Book3 Pro 360", "Galaxy Book3 Ultra", "Galaxy Book4", "Galaxy Book4 360", "Galaxy Book4 Pro", "Galaxy Book4 Pro 360", "Galaxy Book4 Ultra", "Galaxy Book4 Edge", "Galaxy Book5", "Galaxy Book5 Pro 360", "Galaxy Book5 Ultra", "Galaxy Book6", "Galaxy Book6 Pro", "Galaxy Book6 Ultra", "Galaxy Book Flex", "Galaxy Book Ion", "Galaxy Book Odyssey", "Galaxy Chromebook", "Galaxy Chromebook 2"],
+                "Tablet": ["Galaxy Tab (7.0)", "Galaxy Tab 2 (7.0)", "Galaxy Tab 2 (10.1)", "Galaxy Tab 3 (7.0)", "Galaxy Tab 3 (8.0)", "Galaxy Tab 3 (10.1)", "Galaxy Tab 4 (7.0)", "Galaxy Tab 4 (8.0)", "Galaxy Tab 4 (10.1)", "Galaxy Tab Pro", "Galaxy Tab S (8.4)", "Galaxy Tab S (10.5)", "Galaxy Tab S2 (8.0)", "Galaxy Tab S2 (9.7)", "Galaxy Tab S3", "Galaxy Tab S4", "Galaxy Tab S5e", "Galaxy Tab S6", "Galaxy Tab S6 Lite", "Galaxy Tab S7", "Galaxy Tab S7+", "Galaxy Tab S7 FE", "Galaxy Tab S8", "Galaxy Tab S8+", "Galaxy Tab S8 Ultra", "Galaxy Tab S9", "Galaxy Tab S9+", "Galaxy Tab S9 Ultra", "Galaxy Tab S9 FE", "Galaxy Tab S10", "Galaxy Tab S10+", "Galaxy Tab S10 Ultra", "Galaxy Tab S11", "Galaxy Tab S11 Ultra", "Galaxy Tab A (8.0)", "Galaxy Tab A (10.1)", "Galaxy Tab A7", "Galaxy Tab A8", "Galaxy Tab A9", "Galaxy Tab A9+"]
+            },
+            "Xiaomi": {
+                "Celular": ["Mi 1", "Mi 2", "Mi 3", "Mi 4", "Mi 5", "Mi 6", "Mi 8", "Mi 9", "Mi 10", "Mi 11", "Xiaomi 12", "Xiaomi 13", "Xiaomi 14", "Xiaomi 15", "Xiaomi 16", "Xiaomi 17", "Xiaomi 17 Ultra", "Mi Note 1", "Mi Note 2", "Mi Note 3", "Mi Note 10", "Mi Mix 1", "Mi Mix 2", "Mi Mix 3", "Mi Mix 4", "MIX Fold 1", "MIX Fold 2", "MIX Fold 3", "MIX Fold 4", "MIX Flip", "Mi A1", "Mi A2", "Mi A3", "Redmi 1", "Redmi 2", "Redmi 3", "Redmi 4", "Redmi 5", "Redmi 6", "Redmi 7", "Redmi 8", "Redmi 9", "Redmi 10", "Redmi 11", "Redmi 12", "Redmi 13", "Redmi 14", "Redmi Note 1", "Redmi Note 2", "Redmi Note 3", "Redmi Note 4", "Redmi Note 5", "Redmi Note 6", "Redmi Note 7", "Redmi Note 8", "Redmi Note 9", "Redmi Note 10", "Redmi Note 11", "Redmi Note 12", "Redmi Note 13", "Redmi Note 14", "Redmi Note 15", "Redmi K20", "Redmi K30", "Redmi K40", "Redmi K50", "Redmi K60", "Redmi K70", "Redmi K80", "Redmi K90", "Redmi A1", "Redmi A2", "Redmi A3", "Redmi A4", "Redmi A5", "Redmi A6", "Redmi A7", "Poco F1", "Poco F2", "Poco F3", "Poco F4", "Poco F5", "Poco F6", "Poco F7", "Poco F8", "Poco X2", "Poco X3", "Poco X4", "Poco X5", "Poco X6", "Poco X7", "Poco X8", "Poco M2", "Poco M3", "Poco M4", "Poco M5", "Poco M6", "Poco M7", "Poco M8", "Poco C3", "Poco C40", "Poco C50", "Poco C65", "Poco C75", "Poco C85"],
+                "PC": ["Mi Notebook Air", "Mi Notebook Pro", "Mi Gaming Laptop", "RedmiBook 13", "RedmiBook 14", "RedmiBook 15", "RedmiBook 16", "RedmiBook Pro 14", "RedmiBook Pro 15", "RedmiBook Pro 16", "Book Pro 14", "Book Pro 16", "Book 14", "Book S"],
+                "Tablet": ["Mi Pad", "Mi Pad 2", "Mi Pad 3", "Mi Pad 4", "Mi Pad 4 Plus", "Pad 5", "Pad 5 Pro", "Pad 6", "Pad 6 Pro", "Pad 6 Max", "Pad 7", "Pad 7 Pro", "Pad 7 Ultra", "Pad 8", "Pad 8 Pro", "Pad Mini", "Redmi Pad", "Redmi Pad SE", "Redmi Pad Pro", "Redmi Pad 2", "Redmi Pad 2 Pro", "Poco Pad", "Poco Pad X1", "Poco Pad M1"]
+            },
+            "Motorola": {
+                "Celular": ["DynaTAC 8000X", "MicroTAC", "StarTAC", "V300", "V400", "V600", "RAZR V3", "RAZR V8", "RAZR V9", "ROKR E1", "SLVR L7", "PEBL U6", "MOTO Q", "Milestone", "Droid", "Moto X (1.ª gen)", "Moto X (2.ª gen)", "Moto X (3.ª gen)", "Moto X (4.ª gen)", "Moto Z", "Moto Z Play", "Moto Z Force", "Moto Z2", "Moto Z3", "Moto Z4", "Moto G (1.ª gen)", "Moto G (2.ª gen)", "Moto G (3.ª gen)", "Moto G (4.ª gen)", "Moto G (5.ª gen)", "Moto G (6.ª gen)", "Moto G (7.ª gen)", "Moto G (8.ª gen)", "Moto G (9.ª gen)", "Moto G (10.ª gen)", "Moto G10", "Moto G20", "Moto G30", "Moto G40", "Moto G50", "Moto G60", "Moto G70", "Moto G100", "Moto G13", "Moto G23", "Moto G53", "Moto G85", "Moto G24", "Moto G34", "Moto G54", "Moto G84", "Moto G35", "Moto G55", "Moto G75", "Moto G16", "Moto G26", "Moto G36", "Moto G56", "Moto E (1.ª gen)", "Moto E (2.ª gen)", "Moto E (3.ª gen)", "Moto E (4.ª gen)", "Moto E (5.ª gen)", "Moto E (6.ª gen)", "Moto E (7.ª gen)", "Moto E13", "Moto E22", "Moto E32", "Moto E40", "Moto E15", "Moto E25", "Moto E35", "Edge (Original)", "Edge Plus", "Edge 20 Lite", "Edge 20 Pro", "Edge 30 Neo", "Edge 30 Fusion", "Edge 30 Ultra", "Edge 40 Neo", "Edge 40 Pro", "Edge 50 Fusion", "Edge 50 Pro", "Edge 50 Ultra", "Edge 60 Neo", "Edge 60 Pro", "Edge 60 Ultra", "Razr (2019)", "Razr 5G", "Razr 40", "Razr 40 Ultra", "Razr 50", "Razr 50 Ultra", "Razr 60", "Razr 60 Ultra", "ThinkPhone", "ThinkPhone 2"],
+                "PC": ["LapDock", "LapDock 100", "LapDock 500 Pro"],
+                "Tablet": ["Xoom", "Xoom 2", "Xyboard", "Moto Tab", "Moto Tab G20", "Moto Tab G62", "Moto Tab G70", "Moto Tab G84"]
+            },
+            "Infinix": {
+                "Celular": ["Hot Original", "Hot 2", "Hot 3", "Hot 4", "Hot 5", "Hot 6", "Hot 7", "Hot 8", "Hot 9", "Hot 10", "Hot 11", "Hot 12", "Hot 20", "Hot 30", "Hot 40", "Hot 50", "Hot 60", "Note 2", "Note 3", "Note 4", "Note 5", "Note 7", "Note 8", "Note 10", "Note 11", "Note 12", "Note 30", "Note 40", "Note 50", "Note 60", "Zero Original", "Zero 2", "Zero 3", "Zero 4", "Zero 5", "Zero 6", "Zero 8", "Zero X", "Zero 20", "Zero 30", "Zero 40", "Zero 50", "Smart Original", "Smart 2", "Smart 3", "Smart 4", "Smart 5", "Smart 6", "Smart 7", "Smart 8", "Smart 9", "Smart 10", "GT 10 Pro", "GT 20 Pro", "GT 30 Pro", "Zero Flip", "Zero Flip 2"],
+                "PC": ["INBOOK X1", "INBOOK X2", "INBOOK X3", "INBOOK Y1", "INBOOK Y2", "INBOOK Y3", "INBOOK Y4", "GT BOOK"],
+                "Tablet": ["XPAD", "XPAD 2"]
+            },
+            "Tecno": {
+                "Celular": ["Phantom 6", "Phantom 6 Plus", "Phantom 8", "Phantom 9", "Phantom X", "Phantom X2", "Phantom X2 Pro", "Phantom V Fold", "Phantom V Fold2", "Phantom V Flip", "Phantom V Flip2", "Camon C9", "Camon CX", "Camon CM", "Camon X", "Camon X Pro", "Camon 11", "Camon 11 Pro", "Camon 12", "Camon 12 Air", "Camon 12 Pro", "Camon 15", "Camon 15 Air", "Camon 15 Pro", "Camon 15 Premier", "Camon 16", "Camon 16 SE", "Camon 16 Pro", "Camon 16 Premier", "Camon 17", "Camon 17P", "Camon 17 Pro", "Camon 18", "Camon 18i", "Camon 18P", "Camon 18 Premier", "Camon 19", "Camon 19 Neo", "Camon 19 Pro", "Camon 20", "Camon 20 Pro", "Camon 20 Premier", "Camon 30", "Camon 30 5G", "Camon 30S Pro", "Camon 30 Pro", "Camon 30 Ultra", "Camon 40", "Camon 40 Pro", "Camon 50", "Camon 50 Pro", "Camon 50 Ultra", "Pova Original", "Pova 2", "Pova 3", "Pova 4", "Pova 4 Pro", "Pova 5", "Pova 5 Pro", "Pova 6", "Pova 6 Neo", "Pova 6 Pro", "Pova 7", "Pova 7 Ultra", "Pova Curve", "Pova Curve 2", "Spark 3", "Spark 3 Pro", "Spark 4", "Spark 4 Air", "Spark 5", "Spark 5 Air", "Spark 5 Pro", "Spark 6", "Spark 6 Air", "Spark 6 Go", "Spark 7", "Spark 7 T", "Spark 7 Pro", "Spark 8", "Spark 8C", "Spark 8P", "Spark 8 Pro", "Spark 9", "Spark 9T", "Spark 9 Pro", "Spark 10", "Spark 10C", "Spark 10 5G", "Spark 10 Pro", "Spark 20", "Spark 20C", "Spark 20 5G", "Spark 20 Pro", "Spark 20 Pro+", "Spark 30", "Spark 30C", "Spark 30 Pro", "Spark 40", "Spark 40 Pro", "Spark 50", "Spark Go", "Spark Go 2023", "Spark Go 2024", "Spark Go 1", "Pop 2", "Pop 2 F", "Pop 3", "Pop 4", "Pop 4 Lte", "Pop 5", "Pop 5 Go", "Pop 5 LTE", "Pop 6", "Pop 6 Pro", "Pop 7", "Pop 7 Pro", "Pop 8", "Pop 9"],
+                "PC": ["MEGABOOK T1", "MEGABOOK T14", "MEGABOOK T15", "MEGABOOK T16", "MEGABOOK T16 Pro", "MEGABOOK S1", "MEGABOOK S1 Prime", "MEGABOOK K16", "MEGABOOK K16S", "MEGA MINI PC"],
+                "Tablet": ["DroiPad 7D", "DroiPad 8", "DroiPad 10", "PhonePad 3", "MEGAPAD 10", "MEGAPAD 11", "MEGAPAD SE", "MEGAPAD 2"]
+            },
+            "Oppo": {
+                "Celular": ["Find Original", "Find 3", "Find 5", "Find 7", "Find X", "Find X2", "Find X2 Neo", "Find X2 Pro", "Find X3", "Find X3 Neo", "Find X3 Lite", "Find X3 Pro", "Find X5", "Find X5 Lite", "Find X5 Pro", "Find X6", "Find X6 Pro", "Find X7", "Find X7 Ultra", "Find X8", "Find X8 Pro", "Find X8 Ultra", "Find X9", "Find X9 Pro", "Find X9 Ultra", "Find N", "Find N2", "Find N2 Flip", "Find N3", "Find N3 Flip", "Find N5", "Find N5 Flip", "Find N6", "Find N6 Flip", "Reno Original", "Reno 10x Zoom", "Reno2", "Reno2 Z", "Reno2 F", "Reno3", "Reno3 Pro", "Reno4", "Reno4 Z", "Reno4 Pro", "Reno5", "Reno5 Lite", "Reno5 Pro", "Reno6", "Reno6 Lite", "Reno6 Pro", "Reno7", "Reno7 Z", "Reno7 Pro", "Reno8", "Reno8 T", "Reno8 Pro", "Reno9", "Reno9 Pro", "Reno9 Pro+", "Reno10", "Reno10 Pro", "Reno10 Pro+", "Reno11", "Reno11 F", "Reno11 Pro", "Reno12", "Reno12 F", "Reno12 Pro", "Reno13", "Reno13 F", "Reno13 Pro", "Reno14", "Reno14 F", "Reno14 Pro", "Reno15", "Reno15 Pro", "Reno16", "Reno16 Pro", "A1k", "A3", "A3s", "A3x", "A5", "A5s", "A5y", "A7", "A7x", "A9", "A9x", "A11", "A11k", "A11x", "A12", "A12e", "A15", "A15s", "A16", "A16s", "A16K", "A17", "A17k", "A18", "A31", "A38", "A52", "A53", "A53s", "A54", "A54s", "A55", "A57", "A57s", "A57e", "A58", "A59", "A60", "A72", "A73", "A74", "A76", "A77", "A77s", "A78", "A79", "A80", "A92", "A93", "A94", "A95", "A96", "A97", "A98", "F1", "F1s", "F1 Plus", "F3", "F3 Plus", "F5", "F5 Youth", "F7", "F7 Youth", "F9", "F9 Pro", "F11", "F11 Pro", "F15", "F17", "F17 Pro", "F19", "F19 Pro", "F19 Pro+", "F21 Pro", "F21s Pro", "F23", "F25 Pro", "F27 Pro+", "K1", "K3", "K5", "K7", "K7x", "K9", "K9s", "K9 Pro", "K10", "K10 Pro", "K11", "K11x", "K12", "K12 Plus"],
+                "PC": ["Oppo Book Air 14"],
+                "Tablet": ["Oppo Pad", "Oppo Pad Air", "Oppo Pad 2", "Oppo Pad Air 2", "Oppo Pad 3", "Oppo Pad 3 Pro", "Oppo Pad Neo", "Oppo Pad Neo 2"]
+            },
+            "Huawei": {
+                "Celular": ["Ascend D1", "Ascend D2", "Ascend P1", "Ascend P2", "Ascend P6", "Ascend P7", "P8", "P8 Lite", "P8 Max", "P9", "P9 Lite", "P9 Plus", "P10", "P10 Lite", "P10 Plus", "P20", "P20 Lite", "P20 Pro", "P30", "P30 Lite", "P30 Pro", "P40", "P40 Lite", "P40 Pro", "P40 Pro+", "P50", "P50 Pocket", "P50 Pro", "P60", "P60 Art", "P60 Pro", "Pura 70", "Pura 70 Pro", "Pura 70 Ultra", "Pura 80", "Pura 80 Pro", "Pura 80 Ultra", "Ascend Mate", "Ascend Mate 2", "Ascend Mate 7", "Mate 8", "Mate 9", "Mate 9 Pro", "Mate 9 Porsche", "Mate 10", "Mate 10 Lite", "Mate 10 Pro", "Mate 10 Porsche", "Mate 20", "Mate 20 Lite", "Mate 20 Pro", "Mate 20 X", "Mate 20 RS", "Mate 30", "Mate 30 Lite", "Mate 30 Pro", "Mate 30 RS", "Mate 40", "Mate 40 Pro", "Mate 40 Pro+", "Mate 40 RS", "Mate 50", "Mate 50 Pro", "Mate 50 RS", "Mate 60", "Mate 60 Pro", "Mate 60 Pro+", "Mate 60 RS Ultimate", "Mate 70", "Mate 70 Pro", "Mate 70 Pro+", "Mate 70 RS Ultimate", "Mate 80", "Mate 80 Pro", "Mate 80 Ultra", "Mate X", "Mate Xs", "Mate Xs 2", "Mate X2", "Mate X3", "Mate X5", "Mate X6", "Mate XT Ultimate Design", "Nova", "Nova Plus", "Nova 2", "Nova 2 Plus", "Nova 2i", "Nova 3", "Nova 3i", "Nova 4", "Nova 4e", "Nova 5", "Nova 5T", "Nova 5 Pro", "Nova 6", "Nova 6 SE", "Nova 7", "Nova 7i", "Nova 7 SE", "Nova 7 Pro", "Nova 8", "Nova 8i", "Nova 8 SE", "Nova 8 Pro", "Nova 9", "Nova 9 SE", "Nova 9 Pro", "Nova 10", "Nova 10 SE", "Nova 10 Pro", "Nova 10 Pro+", "Nova 11", "Nova 11i", "Nova 11 SE", "Nova 11 Pro", "Nova 11 Ultra", "Nova 12", "Nova 12i", "Nova 12 SE", "Nova 12s", "Nova 12 Pro", "Nova 12 Ultra", "Nova 13", "Nova 13i", "Nova 13 SE", "Nova 13 Pro", "Nova 13 Ultra", "Nova 14", "Nova 14 Pro", "Y3", "Y3 Prime", "Y5", "Y5 Prime", "Y5 lite", "Y6", "Y6 Prime", "Y6s", "Y6p", "Y7", "Y7 Prime", "Y7p", "Y7a", "Y8p", "Y8s", "Y9", "Y9 Prime", "Y9s", "Y9a", "Nova Y60", "Nova Y61", "Nova Y62", "Nova Y70", "Nova Y71", "Nova Y72", "Nova Y73", "Nova Y90", "Nova Y91", "Nova Y92"],
+                "PC": ["MateBook Original", "MateBook D 14", "MateBook D 15", "MateBook D 16", "MateBook E", "MateBook B3", "MateBook B5", "MateBook B7", "MateBook X", "MateBook X Pro", "MateBook 13", "MateBook 13s", "MateBook 14", "MateBook 14s", "MateBook 15", "MateBook 16", "MateBook 16s", "MateBook GT", "MateBook GT 14", "MateStation S", "MateStation X"],
+                "Tablet": ["MediaPad T1", "MediaPad T2", "MediaPad T3", "MediaPad T5", "MediaPad M1", "MediaPad M2", "MediaPad M3", "MediaPad M5", "MediaPad M6", "MatePad Original", "MatePad T 8", "MatePad T 10", "MatePad T 10s", "MatePad SE", "MatePad SE 10.4", "MatePad SE 11", "MatePad 10.4", "MatePad 10.8", "MatePad 11", "MatePad 11.5", "MatePad 11.5S", "MatePad Pro 10.8", "MatePad Pro 11", "MatePad Pro 12.2", "MatePad Pro 12.6", "MatePad Pro 13.2", "MatePad Paper"]
+            },
+            "Honor": {
+                "Celular": ["Honor Original", "Honor 2", "Honor 3", "Honor 3C", "Honor 3X", "Honor 4", "Honor 4C", "Honor 4X", "Honor 5", "Honor 5C", "Honor 5X", "Honor 6", "Honor 6 Plus", "Honor 6C", "Honor 6X", "Honor 7", "Honor 7 Premium", "Honor 7C", "Honor 7X", "Honor 7A", "Honor 7S", "Honor 8", "Honor 8 Premium", "Honor 8 Pro", "Honor 8 Lite", "Honor 8 Smart", "Honor 8X", "Honor 8X Max", "Honor 8A", "Honor 8S", "Honor 9", "Honor 9 Premium", "Honor 9i", "Honor 9 Lite", "Honor 9N", "Honor 9X", "Honor 9X Pro", "Honor 9A", "Honor 9C", "Honor 9S", "Honor 10", "Honor 10 GT", "Honor 10i", "Honor 10 Lite", "Honor 10X", "Honor 10X Lite", "Honor 10X Max", "Honor 20", "Honor 20 Pro", "Honor 20i", "Honor 20 Lite", "Honor 20S", "Honor 20 Youth", "Honor 30", "Honor 30 Pro", "Honor 30 Pro+", "Honor 30i", "Honor 30 Youth", "Honor 30 Lite", "Honor 50", "Honor 50 Pro", "Honor 50 SE", "Honor 50 Lite", "Honor 60", "Honor 60 Pro", "Honor 60 SE", "Honor 70", "Honor 70 Pro", "Honor 70 Pro+", "Honor 70 Lite", "Honor 80", "Honor 80 Pro", "Honor 80 GT", "Honor 80 SE", "Honor 80 Lite", "Honor 90", "Honor 90 Pro", "Honor 90 GT", "Honor 90 Lite", "Honor 90 Smart", "Honor 100", "Honor 100 Pro", "Honor 200", "Honor 200 Pro", "Honor 200 Smart", "Honor 200 Lite", "Honor 300", "Honor 300 Pro", "Honor 300 Ultra", "Honor 300 Smart", "Honor 400", "Honor 400 Pro", "Magic Original", "Magic 2", "Magic 2 3D", "Magic3", "Magic3 Pro", "Magic3 Pro+", "Magic4", "Magic4 Pro", "Magic4 Ultimate", "Magic4 Lite", "Magic5", "Magic5 Pro", "Magic5 Ultimate", "Magic5 Lite", "Magic6", "Magic6 Pro", "Magic6 Ultimate", "Magic6 Lite", "Magic6 RSR", "Magic7", "Magic7 Pro", "Magic7 Ultimate", "Magic7 RSR", "Magic7 Lite", "Magic8", "Magic8 Pro", "Magic V", "Magic Vs", "Magic Vs 2", "Magic V2", "Magic V2 Lite", "Magic V2 RSR", "Magic V3", "Magic V4", "Magic Flip", "Magic Flip 2", "Magic V Flip", "View 10", "View 20", "View 30", "View 30 Pro", "Play Original", "Play 3", "Play 3e", "Play 4", "Play 4 Pro", "Play 4T", "Play 4T Pro", "Play 5", "Play 5T", "Play 5 Vitality", "Play 6T", "Play 6C", "Play 7T", "Play 8T", "Play 9T", "X5", "X5 Plus", "X6", "X6s", "X6a", "X6 Plus", "X7", "X7a", "X7b", "X7c", "X8", "X8a", "X8b", "X9", "X9a", "X9b", "X9c"],
+                "PC": ["MagicBook Original", "MagicBook Pro", "MagicBook 14", "MagicBook 15", "MagicBook 16", "MagicBook 16 Pro", "MagicBook V 14", "MagicBook X 14", "MagicBook X 15", "MagicBook X 16", "MagicBook Art 14", "MagicBook Art 16", "Hunter V700"],
+                "Tablet": ["MediaPad Initial", "Pad 5", "Pad 6", "Pad X6", "Pad V6", "Pad 7", "Pad V7", "Pad V7 Pro", "Pad 8", "Pad V8", "Pad V8 Pro", "Pad X8", "Pad X8 Lite", "Pad X8 Pro", "Pad 9", "Pad 9 Pro", "Pad X9", "Pad 10", "Pad GT Pro"]
+            },
+            "Realme": {
+                "Celular": ["Realme 1", "Realme 2", "Realme 2 Pro", "Realme 3", "Realme 3i", "Realme 3 Pro", "Realme 5", "Realme 5i", "Realme 5s", "Realme 5 Pro", "Realme 6", "Realme 6i", "Realme 6s", "Realme 6 Pro", "Realme 7", "Realme 7i", "Realme 7 5G", "Realme 7 Pro", "Realme 8", "Realme 8i", "Realme 8 5G", "Realme 8 Pro", "Realme 9", "Realme 9i", "Realme 9 5G", "Realme 9 Pro", "Realme 9 Pro+", "Realme 10", "Realme 10 5G", "Realme 10 Pro", "Realme 10 Pro+", "Realme 11", "Realme 11x", "Realme 11 5G", "Realme 11 Pro", "Realme 11 Pro+", "Realme 12", "Realme 12x", "Realme 12 Lite", "Realme 12+", "Realme 12 Pro", "Realme 12 Pro+", "Realme 13", "Realme 13+", "Realme 13 Pro", "Realme 13 Pro+", "Realme 14", "Realme 14x", "Realme 14 Pro", "Realme 14 Pro+", "Realme 15", "Realme 15 Pro", "Realme 15 Pro+", "C1", "C2", "C3", "C11", "C12", "C15", "C17", "C20", "C21", "C21Y", "C25", "C25s", "C30", "C31", "C33", "C35", "C51", "C53", "C55", "C61", "C63", "C65", "C67", "C75", "U1", "Realme X", "XT", "X2", "X2 Pro", "X3", "X3 SuperZoom", "X7", "X7 Pro", "X7 Max", "X50", "X50 Pro", "X50m", "Narzo 10", "Narzo 10A", "Narzo 20", "Narzo 20A", "Narzo 20 Pro", "Narzo 30", "Narzo 30A", "Narzo 30 Pro", "Narzo 50", "Narzo 50A", "Narzo 50i", "Narzo 50 Pro", "Narzo 60", "Narzo 60x", "Narzo 60 Pro", "Narzo 70", "Narzo 70x", "Narzo 70 Turbo", "Narzo 70 Pro", "V3", "V5", "V11", "V13", "V15", "V23", "V25", "Q2", "Q3", "Q3s", "Q3 Pro", "Q5", "Q5 Pro", "GT", "GT Neo", "GT Master Edition", "GT Explorer Master", "GT2", "GT2 Pro", "GT2 Neo", "GT Neo2", "GT3", "GT Neo3", "GT Neo3T", "GT Neo5", "GT Neo5 SE", "GT5", "GT5 240W", "GT Neo6", "GT Neo6 SE", "GT6", "GT6T", "GT7", "GT7 Pro", "GT8", "GT8 Pro"],
+                "PC": ["Realme Book (Slim)", "Realme Book Prime"],
+                "Tablet": ["Realme Pad (Original)", "Realme Pad Mini", "Realme Pad X", "Realme Pad 2", "Realme Pad 2 Lite", "Realme Pad 3"]
+            }
+        };
+
+        const brands = ["Apple", "Samsung", "Xiaomi", "Motorola", "Infinix", "Tecno", "Oppo", "Huawei", "Honor", "Realme"];
+        let currentBrand = "";
+
+        function goTo(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        const grid = document.getElementById('brands-grid');
+        brands.sort().forEach(b => {
+            const card = document.createElement('div');
+            card.className = 'brand-card';
+            card.innerHTML = `<h3>${b.toUpperCase()}</h3>`;
+            card.onclick = () => {
+                currentBrand = b;
+                document.getElementById('subcat-title').innerText = "TIPO DE " + b.toUpperCase();
+                goTo('screen-subcat');
+            };
+            grid.appendChild(card);
+        });
+
+        function selectCategory(cat) {
+            document.getElementById('loader').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('brand-name-display').innerText = currentBrand.toUpperCase() + " " + cat;
+                document.getElementById('back-from-models').onclick = () => goTo('screen-subcat');
+                const list = document.getElementById('models-list');
+                list.innerHTML = "";
+                
+                const db = fullDB[currentBrand][cat];
+                db.sort().forEach(m => {
+                    const item = document.createElement('div');
+                    item.className = 'list-item';
+                    item.innerText = m;
+                    item.onclick = () => { 
+                        document.getElementById('final-model-name').innerText = m;
+                        goTo('screen-config'); 
+                    };
+                    list.appendChild(item);
+                });
+                goTo('screen-models');
+            }, 600);
+        }
+
+        function filterModels() {
+            const q = document.getElementById('modelSearch').value.toLowerCase();
+            document.querySelectorAll('.list-item').forEach(it => {
+                it.style.display = it.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function generateResult() {
+            const dpi = document.getElementById('userDpi').value;
+            if(!dpi) return alert("Oye, pon tu DPI.");
+            document.getElementById('loader').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('r-gen').innerText = Math.floor(Math.random() * (200 - 198 + 1)) + 198;
+                document.getElementById('r-red').innerText = Math.floor(Math.random() * (200 - 195 + 1)) + 195;
+                document.getElementById('r-x4').innerText = Math.floor(Math.random() * (200 - 196 + 1)) + 196;
+                document.getElementById('r-btn').innerText = (Math.floor(Math.random() * (68 - 40 + 1)) + 40) + "%";
+                document.getElementById('r-dpi').innerText = parseInt(dpi) + 180;
+                goTo('screen-result');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
